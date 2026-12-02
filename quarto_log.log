@@ -188949,4 +188949,24 @@ processing file: tasks.qmd
 [31m
 
 processing file: files.qmd
-[39m  |                                                            |                                                    |   0%  |                                                            |..........                                          |  20%                    |                                                            |.....................                               |  40% (unnamed-chunk-1)
+[39m  |                                                            |                                                    |   0%  |                                                            |..........                                          |  20%                    |                                                            |.....................                               |  40% (unnamed-chunk-1)  |                                                            |...............................                     |  60%                    |                                                            |..........................................          |  80% (unnamed-chunk-2)  |                                                            |....................................................| 100%                                                                                                                              
+[31moutput file: files.knit.md
+
+[39m[1m[34m[ 3/11] timelines_multi.qmd[39m[22m
+[31m
+
+processing file: timelines_multi.qmd
+[39m  |                                                            |                                                    |   0%  |                                                            |..........                                          |  20%                    |                                                            |.....................                               |  40% (unnamed-chunk-1)  |                                                            |...............................                     |  60%                    |                                                            |..........................................          |  80% (unnamed-chunk-2)  |                                                            |....................................................| 100%                                                                                                                              
+[31moutput file: timelines_multi.knit.md
+
+[39m[1m[34m[ 4/11] summaries.rmarkdown[39m[22m
+[91mERROR: NotFound: No such file or directory (os error 2): rename '/Users/johnfranchak/Documents/GitHub/sip_dashboard/tasks.html' -> '/Users/johnfranchak/Documents/GitHub/sip_dashboard/docs/tasks.html'
+
+Stack trace:
+    at Object.renameSync (ext:deno_fs/30_fs.js:207:7)
+    at renderProject (file:///Applications/quarto/bin/quarto.js:77422:22)
+    at eventLoopTick (ext:core/01_core.js:183:11)
+    at async Command.fn (file:///Applications/quarto/bin/quarto.js:81954:32)
+    at async Command.execute (file:///Applications/quarto/bin/quarto.js:8104:13)
+    at async quarto (file:///Applications/quarto/bin/quarto.js:114999:5)
+    at async file:///Applications/quarto/bin/quarto.js:115017:9[39m

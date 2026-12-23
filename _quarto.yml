@@ -22,6 +22,9 @@ website:
         text: Timelines Multi
       - href: checks.qmd
       - href: summaries.qmd
+      - href: validation.qmd
+      - href: validation_timelines.qmd
+        text: Validation Timelines
 
 format:
   html:

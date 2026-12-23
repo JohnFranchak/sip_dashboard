@@ -1,0 +1,346 @@
+---
+title: "Validation Timelines"
+fig-dpi: 300
+lightbox: auto
+execute:
+  cache: false
+  warning: false
+  echo: false
+format:
+  html:
+    page-layout: full
+    toc: false
+knitr:
+  opts_chunk:
+    out.width: "100%"
+---
+
+```{r}
+#| label: setup
+
+library(tidyverse)
+library(hms)
+library(pins)
+library(patchwork)
+library(scales)
+
+pos_pal <- c(
+  "Standing" = "#F0E442",
+  "Sitting" = "#009E73",
+  "Prone" = "#56B4E9",
+  "Supine" = "#E69F00",
+  "Held" = "#0072B2",
+  "Uncodable" = "grey80"
+)
+rest_pal <- c(
+  "Restrained" = "#CC79A7",
+  "Unrestrained" = "chartreuse4",
+  "Uncodable" = "grey80"
+)
+
+theme_update(
+  text = element_text(size = 12),
+  axis.text.x = element_text(size = 12, color = "black"),
+  axis.title.x = element_text(size = 14),
+  axis.text.y = element_text(size = 12, color = "black"),
+  axis.title.y = element_text(size = 14),
+  panel.background = element_blank(),
+  panel.border = element_blank(),
+  panel.grid.major = element_blank(),
+  panel.grid.minor = element_blank(),
+  axis.line = element_blank(),
+  axis.ticks.length = unit(.25, "cm"),
+  legend.key = element_rect(fill = "white")
+)
+
+board <- board_folder("/Volumes/padlab/study_sensorsinperson/data_processed/datasets/")
+data_version <- board %>% pin_meta("imu_raw_samples")
+ds <- board %>% pin_read("imu_raw_samples")
+pos <- board %>% pin_read("position_val")
+rest <- board %>% pin_read("restraint_val")
+
+# Align ground-truth Datavyu intervals (true UTC instants from LA time) to America/Los_Angeles
+pos_clean <- pos %>%
+  mutate(
+    id = as.character(id),
+    session = as.character(session),
+    onset = with_tz(onset, "America/Los_Angeles"),
+    offset = with_tz(offset, "America/Los_Angeles"),
+    gt_pos = case_when(
+      pos == "l" ~ "Supine",
+      pos == "p" ~ "Prone",
+      pos == "s" ~ "Sitting",
+      pos == "u" ~ "Standing",
+      pos == "h" ~ "Held",
+      pos == "." ~ "Uncodable",
+      .default = pos
+    ),
+    gt_pos = factor(
+      gt_pos,
+      levels = unique(c("Supine", "Prone", "Sitting", "Standing", "Held", "Uncodable", gt_pos))
+    )
+  ) %>%
+  filter(offset > onset)
+
+rest_clean <- rest %>%
+  mutate(
+    id = as.character(id),
+    session = as.character(session),
+    onset = with_tz(onset, "America/Los_Angeles"),
+    offset = with_tz(offset, "America/Los_Angeles"),
+    gt_rest = case_when(
+      restrained == "r" ~ "Restrained",
+      restrained == "u" ~ "Unrestrained",
+      restrained == "." ~ "Uncodable",
+      .default = restrained
+    ),
+    gt_rest = factor(
+      gt_rest,
+      levels = unique(c("Restrained", "Unrestrained", "Uncodable", gt_rest))
+    )
+  ) %>%
+  filter(offset > onset)
+
+# Union of sessions with any ground-truth coding
+coded_keys <- bind_rows(
+  pos_clean %>% distinct(id, session),
+  rest_clean %>% distinct(id, session)
+) %>%
+  distinct(id, session)
+
+# Filter IMU predictions to coded sessions and align local LA wall-clock timestamps
+ds_coded <- ds %>%
+  semi_join(coded_keys, by = c("id", "session")) %>%
+  mutate(time = force_tz(time, "America/Los_Angeles"))
+
+# Compute per-session validation accuracy using the same criteria as validation.qmd
+compute_session_accuracy <- function(ds_df, gt_df, pred_col, gt_col, gt_levels) {
+  ds_sub <- ds_df %>%
+    semi_join(gt_df %>% distinct(id, session), by = c("id", "session")) %>%
+    mutate(
+      time_end = time + dseconds(4),
+      window_id = row_number()
+    )
+
+  overlaps_long <- ds_sub %>%
+    inner_join(
+      gt_df %>% select(id, session, gt_cat = all_of(gt_col), onset, offset),
+      by = join_by(id, session, overlaps(time, time_end, onset, offset, bounds = "()"))
+    ) %>%
+    mutate(
+      overlap_s = as.numeric(difftime(pmin(time_end, offset), pmax(time, onset), units = "secs"))
+    )
+
+  overlaps_wide <- overlaps_long %>%
+    group_by(window_id, gt_cat) %>%
+    summarise(overlap_s = sum(overlap_s), .groups = "drop") %>%
+    pivot_wider(
+      names_from = gt_cat,
+      values_from = overlap_s,
+      values_fill = 0,
+      names_prefix = "gt_",
+      names_expand = TRUE
+    )
+
+  gt_cols <- setdiff(names(overlaps_wide), "window_id")
+  gt_labels <- str_remove(gt_cols, "^gt_")
+
+  ds_sub %>%
+    inner_join(overlaps_wide, by = "window_id") %>%
+    mutate(
+      gt_total = rowSums(across(all_of(gt_cols))),
+      gt_max_s = do.call(pmax, across(all_of(gt_cols))),
+      gt_max_cat = gt_labels[max.col(as.matrix(across(all_of(gt_cols))), ties.method = "first")]
+    ) %>%
+    filter(
+      gt_total <= 4.001,
+      gt_max_cat != "Uncodable",
+      gt_max_s >= 3,
+      !is.na(.data[[pred_col]])
+    ) %>%
+    group_by(id, session) %>%
+    summarise(
+      n = n(),
+      accuracy = mean(as.character(.data[[pred_col]]) == gt_max_cat),
+      .groups = "drop"
+    )
+}
+
+pos_acc <- compute_session_accuracy(
+  ds_df = ds_coded,
+  gt_df = pos_clean,
+  pred_col = "pos",
+  gt_col = "gt_pos",
+  gt_levels = levels(pos_clean$gt_pos)
+) %>%
+  rename(pos_n = n, pos_accuracy = accuracy)
+
+rest_acc <- compute_session_accuracy(
+  ds_df = ds_coded,
+  gt_df = rest_clean,
+  pred_col = "restraint",
+  gt_col = "gt_rest",
+  gt_levels = levels(rest_clean$gt_rest)
+) %>%
+  rename(rest_n = n, rest_accuracy = accuracy)
+
+coded_sessions <- coded_keys %>%
+  left_join(pos_acc, by = c("id", "session")) %>%
+  left_join(rest_acc, by = c("id", "session")) %>%
+  arrange(as.numeric(id), as.numeric(session))
+```
+
+| Last updated: `r round(now())` using pinned data version from: `r round(data_version$created)`
+| Displaying `r nrow(coded_sessions)` sessions with ground truth coding
+
+```{r}
+#| label: validation-timelines
+#| fig-width: 10
+#| fig-height: 4.5
+
+collapse_predictions <- function(df, col_name, start_time, end_time) {
+  empty_out <- tibble(
+    xmin = as.POSIXct(character(), tz = "America/Los_Angeles"),
+    xmax = as.POSIXct(character(), tz = "America/Los_Angeles"),
+    category = character()
+  )
+  if (nrow(df) == 0) return(empty_out)
+
+  df_sub <- df %>%
+    mutate(
+      time_mid = time + dseconds(2),
+      xmin_raw = time_mid - dseconds(0.5),
+      xmax_raw = time_mid + dseconds(0.5),
+      cat_chr = as.character(.data[[col_name]])
+    ) %>%
+    filter(!is.na(cat_chr), xmax_raw > start_time, xmin_raw < end_time) %>%
+    arrange(time_mid)
+
+  if (nrow(df_sub) == 0) return(empty_out)
+
+  df_sub %>%
+    mutate(
+      gap_s = as.numeric(difftime(time_mid, lag(time_mid), units = "secs")),
+      new_run = is.na(gap_s) | gap_s > 2 | cat_chr != lag(cat_chr),
+      run_id = cumsum(new_run)
+    ) %>%
+    group_by(run_id) %>%
+    summarise(
+      category = first(cat_chr),
+      xmin = pmax(min(xmin_raw), start_time),
+      xmax = pmin(max(xmax_raw), end_time),
+      .groups = "drop"
+    ) %>%
+    select(xmin, xmax, category)
+}
+
+make_track_panel <- function(gt_intervals, pred_intervals, pal_vec, subtitle_text,
+                             start_time, end_time, show_x = TRUE) {
+  plot_df <- bind_rows(
+    gt_intervals %>% mutate(ymin = 1.6, ymax = 2.4),
+    pred_intervals %>% mutate(ymin = 0.6, ymax = 1.4)
+  ) %>%
+    mutate(category = factor(category, levels = names(pal_vec)))
+
+  p <- ggplot(plot_df, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = category)) +
+    geom_rect() +
+    scale_fill_manual(values = pal_vec, limits = names(pal_vec), drop = FALSE, name = NULL) +
+    scale_y_continuous(breaks = c(1, 2), labels = c("Prediction", "Ground Truth"), limits = c(0.45, 2.55)) +
+    scale_x_datetime(date_labels = "%I:%M %p", timezone = "America/Los_Angeles") +
+    coord_cartesian(xlim = c(start_time, end_time), expand = FALSE) +
+    guides(fill = guide_legend(nrow = 1)) +
+    labs(
+      subtitle = subtitle_text,
+      x = if (show_x) "Time (Pacific)" else NULL,
+      y = NULL
+    ) +
+    theme(
+      legend.position = "bottom",
+      axis.ticks.y = element_blank(),
+      plot.subtitle = element_text(size = 11, hjust = 0)
+    )
+
+  if (!show_x) {
+    p <- p + theme(
+      axis.title.x = element_blank(),
+      axis.text.x = element_blank(),
+      axis.ticks.x = element_blank()
+    )
+  }
+
+  p
+}
+
+format_acc_label <- function(label_name, acc_val, n_val) {
+  if (is.na(acc_val) || is.na(n_val) || n_val == 0) {
+    str_glue("{label_name} — Accuracy: n/a (n = 0)")
+  } else {
+    str_glue("{label_name} — Accuracy: {sprintf('%.1f%%', 100 * acc_val)} (n = {scales::comma(n_val)})")
+  }
+}
+
+make_session_timeline <- function(s_id, s_sess) {
+  s_pos <- pos_clean %>% filter(id == s_id, session == s_sess)
+  s_rest <- rest_clean %>% filter(id == s_id, session == s_sess)
+  s_ds <- ds_coded %>% filter(id == s_id, session == s_sess)
+  s_meta <- coded_sessions %>% filter(id == s_id, session == s_sess)
+
+  span_df <- bind_rows(
+    s_pos %>% select(onset, offset),
+    s_rest %>% select(onset, offset)
+  )
+  coded_start <- min(span_df$onset)
+  coded_end <- max(span_df$offset)
+
+  has_pos <- nrow(s_pos) > 0
+  has_rest <- nrow(s_rest) > 0
+
+  panels <- list()
+  if (has_pos) {
+    gt_pos_int <- s_pos %>%
+      transmute(
+        xmin = pmax(onset, coded_start),
+        xmax = pmin(offset, coded_end),
+        category = as.character(gt_pos)
+      ) %>%
+      filter(xmax > xmin)
+    pred_pos_int <- collapse_predictions(s_ds, "pos", coded_start, coded_end)
+    pos_sub <- format_acc_label("Position", s_meta$pos_accuracy[[1]], s_meta$pos_n[[1]])
+    panels$pos <- make_track_panel(
+      gt_pos_int, pred_pos_int, pos_pal, pos_sub,
+      coded_start, coded_end, show_x = !has_rest
+    )
+  }
+
+  if (has_rest) {
+    gt_rest_int <- s_rest %>%
+      transmute(
+        xmin = pmax(onset, coded_start),
+        xmax = pmin(offset, coded_end),
+        category = as.character(gt_rest)
+      ) %>%
+      filter(xmax > xmin)
+    pred_rest_int <- collapse_predictions(s_ds, "restraint", coded_start, coded_end)
+    rest_sub <- format_acc_label("Restraint", s_meta$rest_accuracy[[1]], s_meta$rest_n[[1]])
+    panels$rest <- make_track_panel(
+      gt_rest_int, pred_rest_int, rest_pal, rest_sub,
+      coded_start, coded_end, show_x = TRUE
+    )
+  }
+
+  fig <- if (has_pos && has_rest) {
+    panels$pos / panels$rest
+  } else if (has_pos) {
+    panels$pos
+  } else {
+    panels$rest
+  }
+
+  fig + plot_annotation(title = str_glue("ID {s_id}, Session {s_sess}"))
+}
+
+pwalk(
+  coded_sessions %>% select(id, session),
+  ~ print(make_session_timeline(.x, .y))
+)
+```

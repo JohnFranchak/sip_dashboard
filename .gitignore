@@ -7,3 +7,5 @@ api_token.R
 /.quarto/
 
 *.log
+
+**/*.quarto_ipynb

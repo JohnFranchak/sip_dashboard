@@ -1,0 +1,530 @@
+---
+title: "Validation"
+fig-dpi: 300
+lightbox: auto
+execute:
+  cache: false
+  warning: false
+format: 
+  html:
+    toc: true
+    code-fold: true
+    code-tools: true
+    code-link: true
+knitr: 
+  opts_chunk: 
+    out.width: "100%"
+---
+
+```{r}
+#| echo: false
+#| warning: false
+#| error: false
+
+library(tidyverse)
+library(hms)
+library(rstatix)
+library(flextable)
+library(pins)
+library(cvms)
+
+pal <-  c("#F0E442","#009E73","#56B4E9", "#E69F00","#0072B2") %>%  set_names(c("Standing", "Sitting", "Prone", "Supine", "Held"))
+restraint_pal <-  c("#CC79A7","chartreuse4") %>%  set_names(c("Restrained", "Unrestrained"))
+
+theme_update(text = element_text(size = 12),
+             axis.text.x = element_text(size = 12, color = "black"), 
+             axis.title.x = element_text(size = 14),
+             axis.text.y = element_text(size = 12,  color = "black"), 
+             axis.title.y = element_text(size = 14), 
+             panel.background = element_blank(),panel.border = element_blank(), 
+             panel.grid.major = element_blank(),
+             panel.grid.minor = element_blank(), axis.line = element_blank(), 
+             axis.ticks.length=unit(.25, "cm"), 
+             legend.key = element_rect(fill = "white")) 
+
+board <- board_folder("/Volumes/padlab/study_sensorsinperson/data_processed/datasets/")
+data_version <- board %>% pin_meta("imu_raw_samples")
+ds <- board %>% pin_read("imu_raw_samples")
+pos <- board %>% pin_read("position_val")
+rest <- board %>% pin_read("restraint_val")
+
+```
+
+| Last updated: `r round(now())` using pinned data version from: `r round(data_version$created)`
+| Users can load data by running (requires one-time google drive authentication):
+
+## Position
+
+### Match ground truth position codes
+
+```{r}
+#| label: match-position-ground-truth
+
+# Align timestamps to America/Los_Angeles:
+# - pos onset/offset are true UTC instants written from LA time in generate_validation.R
+# - ds$time stores local LA wall-clock time labeled as UTC
+pos_clean <- pos %>%
+  mutate(
+    id = as.character(id),
+    session = as.character(session),
+    onset = with_tz(onset, "America/Los_Angeles"),
+    offset = with_tz(offset, "America/Los_Angeles"),
+    gt_pos = case_when(
+      pos == "l" ~ "Supine",
+      pos == "p" ~ "Prone",
+      pos == "s" ~ "Sitting",
+      pos == "u" ~ "Standing",
+      pos == "h" ~ "Held",
+      pos == "." ~ "Uncodable",
+      .default = pos
+    ),
+    gt_pos = factor(
+      gt_pos,
+      levels = unique(c("Supine", "Prone", "Sitting", "Standing", "Held", "Uncodable", gt_pos))
+    )
+  ) %>%
+  # Drop invalid Datavyu cells where offset <= onset (3 unclosed cells with offset_s == 0, 1 inverted)
+  filter(offset > onset)
+
+ds_windows <- ds %>%
+  semi_join(pos_clean %>% distinct(id, session), by = c("id", "session")) %>%
+  mutate(
+    time = force_tz(time, "America/Los_Angeles"),
+    time_end = time + dseconds(4),
+    window_id = row_number()
+  )
+
+# Compute exact overlap duration (seconds) between each 4 s window and coded pos events
+overlaps_long <- ds_windows %>%
+  inner_join(
+    pos_clean %>% select(id, session, gt_pos, onset, offset),
+    by = join_by(id, session, overlaps(time, time_end, onset, offset, bounds = "()"))
+  ) %>%
+  mutate(
+    overlap_s = as.numeric(difftime(pmin(time_end, offset), pmax(time, onset), units = "secs"))
+  )
+
+overlaps_wide <- overlaps_long %>%
+  group_by(window_id, gt_pos) %>%
+  summarise(overlap_s = sum(overlap_s), .groups = "drop") %>%
+  pivot_wider(
+    names_from = gt_pos,
+    values_from = overlap_s,
+    values_fill = 0,
+    names_prefix = "gt_",
+    names_expand = TRUE
+  )
+
+# Keep windows overlapping at least one coded pos event; leave ds unmodified for later restraint matching
+ds_pos <- ds_windows %>%
+  inner_join(overlaps_wide, by = "window_id") %>%
+  select(-window_id) %>%
+  mutate(gt_total = rowSums(across(starts_with("gt_")))) %>%
+  # Exclude windows with > 4 s of total ground truth (indicates overlapping Datavyu coding errors)
+  filter(gt_total <= 4.001)
+
+# Dominant ground-truth category and whether it accounts for >= 3 s of the 4 s window
+gt_cols <- c("gt_Supine", "gt_Prone", "gt_Sitting", "gt_Standing", "gt_Held", "gt_Uncodable")
+gt_labels <- str_remove(gt_cols, "^gt_")
+
+ds_pos <- ds_pos %>%
+  mutate(
+    gt_max_s = do.call(pmax, across(all_of(gt_cols))),
+    gt_max_cat = gt_labels[max.col(as.matrix(across(all_of(gt_cols))), ties.method = "first")],
+    gt_ge_3s = gt_max_s >= 3
+  )
+```
+
+### Position validation agreement
+
+```{r}
+#| label: position-agreement-overall
+#| tbl-cap: Overall multicategory agreement (codeable ground truth >= 3 s)
+
+pos_levels <- levels(ds_pos$pos)
+
+ds_pos_eval <- ds_pos %>%
+  filter(gt_max_cat != "Uncodable", gt_ge_3s, !is.na(pos)) %>%
+  mutate(
+    pos_chr = as.character(pos),
+    gt_max_cat = as.character(gt_max_cat)
+  )
+
+pos_cm <- confusion_matrix(
+  targets = ds_pos_eval$gt_max_cat,
+  predictions = ds_pos_eval$pos_chr,
+  c_levels = pos_levels
+)
+
+pos_overall <- pos_cm %>%
+  transmute(
+    n = nrow(ds_pos_eval),
+    accuracy = `Overall Accuracy`,
+    balanced_accuracy = `Balanced Accuracy`,
+    f1 = F1,
+    kappa = Kappa,
+    sensitivity = Sensitivity,
+    ppv = `Pos Pred Value`
+  )
+
+pos_overall %>%
+  flextable() %>%
+  colformat_double(
+    j = c("accuracy", "balanced_accuracy", "f1", "kappa", "sensitivity", "ppv"),
+    digits = 3
+  ) %>%
+  autofit()
+```
+
+```{r}
+#| label: position-agreement-by-class
+#| tbl-cap: By-class sensitivity, PPV, F1, and kappa (codeable ground truth >= 3 s)
+
+pos_by_class <- pos_cm$`Class Level Results`[[1]] %>%
+  select(
+    category = Class,
+    n_gt = Support,
+    sensitivity = Sensitivity,
+    ppv = `Pos Pred Value`,
+    f1 = F1,
+    kappa = Kappa
+  )
+
+pos_by_class %>%
+  flextable() %>%
+  colformat_double(j = c("sensitivity", "ppv", "f1", "kappa"), digits = 3) %>%
+  autofit()
+```
+
+```{r}
+#| label: position-confusion-matrix
+#| fig-cap: Confusion matrix (cvms)
+
+plot_confusion_matrix(
+  pos_cm$`Confusion Matrix`[[1]],
+  class_order = pos_levels,
+  add_sums = TRUE
+)
+```
+
+### Per-session position accuracy
+
+```{r}
+#| label: per-session-accuracy-summary
+#| tbl-cap: Distribution of per-session accuracy, F1, and kappa
+
+pos_by_session <- ds_pos_eval %>%
+  group_by(id, session) %>%
+  summarise(
+    n = n(),
+    cm = list(confusion_matrix(
+      targets = gt_max_cat,
+      predictions = pos_chr,
+      c_levels = pos_levels
+    )),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    accuracy = map_dbl(cm, ~ .x$`Overall Accuracy`),
+    f1 = map_dbl(cm, ~ mean(.x$`Class Level Results`[[1]]$F1, na.rm = TRUE)),
+    kappa = map_dbl(cm, ~ mean(.x$`Class Level Results`[[1]]$Kappa, na.rm = TRUE))
+  ) %>%
+  select(-cm) %>%
+  arrange(accuracy)
+
+pos_by_session %>%
+  get_summary_stats(accuracy, f1, kappa, show = c("mean", "sd", "median", "iqr", "min", "max")) %>%
+  flextable() %>%
+  colformat_double(j = c("mean", "sd", "median", "iqr", "min", "max"), digits = 3) %>%
+  autofit()
+```
+
+```{r}
+#| label: per-session-accuracy-plots
+#| layout-ncol: 2
+#| fig-cap:
+#|   - "Distribution of per-session accuracy"
+#|   - "Lowest-accuracy sessions"
+
+acc_mean <- mean(pos_by_session$accuracy, na.rm = TRUE)
+acc_median <- median(pos_by_session$accuracy, na.rm = TRUE)
+
+ggplot(pos_by_session, aes(x = accuracy)) +
+  geom_histogram(binwidth = 0.05, boundary = 0, fill = "#56B4E9", color = "white") +
+  geom_vline(aes(xintercept = acc_mean, color = "Mean"), linetype = "dashed", linewidth = 0.9) +
+  geom_vline(aes(xintercept = acc_median, color = "Median"), linetype = "solid", linewidth = 0.9) +
+  scale_color_manual(
+    name = NULL,
+    values = c("Mean" = "#D55E00", "Median" = "#0072B2"),
+    labels = c(
+      "Mean" = sprintf("Mean (%.3f)", acc_mean),
+      "Median" = sprintf("Median (%.3f)", acc_median)
+    )
+  ) +
+  scale_x_continuous(limits = c(0, 1)) +
+  labs(x = "Per-session accuracy", y = "Number of sessions") +
+  theme(legend.position = "bottom")
+
+pos_by_session %>%
+  slice_head(n = 15) %>%
+  mutate(session_label = fct_reorder(paste0(id, "_", session), accuracy)) %>%
+  ggplot(aes(x = accuracy, y = session_label)) +
+  geom_segment(aes(x = 0, xend = accuracy, yend = session_label), color = "gray70") +
+  geom_point(color = "#D55E00", size = 2.5) +
+  geom_text(aes(label = sprintf("%.2f (n=%d)", accuracy, n)), hjust = -0.15, size = 3) +
+  scale_x_continuous(limits = c(0, 1.25), breaks = seq(0, 1, by = 0.25)) +
+  labs(x = "Accuracy", y = "Session (id_session)")
+```
+
+```{r}
+#| label: per-session-accuracy-table
+#| tbl-cap: Per-session accuracy sorted from lowest to highest
+
+pos_by_session %>%
+  flextable() %>%
+  colformat_double(j = c("accuracy", "f1", "kappa"), digits = 3) %>%
+  autofit()
+```
+
+## Restraint
+
+### Match ground truth restraint codes
+
+```{r}
+#| label: match-restraint-ground-truth
+
+# Align timestamps to America/Los_Angeles:
+# - rest onset/offset are true UTC instants written from LA time in generate_validation.R
+# - ds$time stores local LA wall-clock time labeled as UTC
+rest_clean <- rest %>%
+  mutate(
+    id = as.character(id),
+    session = as.character(session),
+    onset = with_tz(onset, "America/Los_Angeles"),
+    offset = with_tz(offset, "America/Los_Angeles"),
+    gt_rest = case_when(
+      restrained == "r" ~ "Restrained",
+      restrained == "u" ~ "Unrestrained",
+      restrained == "." ~ "Uncodable",
+      .default = restrained
+    ),
+    gt_rest = factor(
+      gt_rest,
+      levels = unique(c("Restrained", "Unrestrained", "Uncodable", gt_rest))
+    )
+  ) %>%
+  # Defensively drop any invalid Datavyu cells where offset <= onset
+  filter(offset > onset)
+
+ds_rest_windows <- ds %>%
+  semi_join(rest_clean %>% distinct(id, session), by = c("id", "session")) %>%
+  mutate(
+    time = force_tz(time, "America/Los_Angeles"),
+    time_end = time + dseconds(4),
+    window_id = row_number()
+  )
+
+# Compute exact overlap duration (seconds) between each 4 s window and coded restraint events
+rest_overlaps_long <- ds_rest_windows %>%
+  inner_join(
+    rest_clean %>% select(id, session, gt_rest, onset, offset),
+    by = join_by(id, session, overlaps(time, time_end, onset, offset, bounds = "()"))
+  ) %>%
+  mutate(
+    overlap_s = as.numeric(difftime(pmin(time_end, offset), pmax(time, onset), units = "secs"))
+  )
+
+rest_overlaps_wide <- rest_overlaps_long %>%
+  group_by(window_id, gt_rest) %>%
+  summarise(overlap_s = sum(overlap_s), .groups = "drop") %>%
+  pivot_wider(
+    names_from = gt_rest,
+    values_from = overlap_s,
+    values_fill = 0,
+    names_prefix = "gt_",
+    names_expand = TRUE
+  )
+
+# Keep windows overlapping at least one coded restraint event and exclude erroneous > 4 s totals
+ds_rest <- ds_rest_windows %>%
+  inner_join(rest_overlaps_wide, by = "window_id") %>%
+  select(-window_id) %>%
+  mutate(gt_total = rowSums(across(starts_with("gt_")))) %>%
+  filter(gt_total <= 4.001)
+
+# Dominant ground-truth category and whether it accounts for >= 3 s of the 4 s window
+rest_gt_cols <- c("gt_Restrained", "gt_Unrestrained", "gt_Uncodable")
+rest_gt_labels <- str_remove(rest_gt_cols, "^gt_")
+
+ds_rest <- ds_rest %>%
+  mutate(
+    gt_max_s = do.call(pmax, across(all_of(rest_gt_cols))),
+    gt_max_cat = rest_gt_labels[max.col(as.matrix(across(all_of(rest_gt_cols))), ties.method = "first")],
+    gt_ge_3s = gt_max_s >= 3
+  )
+```
+
+### Restraint validation agreement
+
+```{r}
+#| label: restraint-agreement-overall
+#| tbl-cap: Overall restraint agreement (codeable ground truth >= 3 s; positive class = Restrained)
+
+rest_levels <- levels(ds_rest$restraint)
+
+ds_rest_eval <- ds_rest %>%
+  filter(gt_max_cat != "Uncodable", gt_ge_3s, !is.na(restraint)) %>%
+  mutate(
+    rest_chr = as.character(restraint),
+    gt_max_cat = as.character(gt_max_cat)
+  )
+
+rest_cm <- confusion_matrix(
+  targets = ds_rest_eval$gt_max_cat,
+  predictions = ds_rest_eval$rest_chr,
+  c_levels = rest_levels,
+  positive = "Restrained",
+  metrics = list("Accuracy" = TRUE)
+)
+
+rest_overall <- rest_cm %>%
+  transmute(
+    n = nrow(ds_rest_eval),
+    accuracy = Accuracy,
+    balanced_accuracy = `Balanced Accuracy`,
+    f1 = F1,
+    kappa = Kappa,
+    sensitivity = Sensitivity,
+    specificity = Specificity,
+    ppv = `Pos Pred Value`,
+    npv = `Neg Pred Value`
+  )
+
+rest_overall %>%
+  flextable() %>%
+  colformat_double(
+    j = c("accuracy", "balanced_accuracy", "f1", "kappa", "sensitivity", "specificity", "ppv", "npv"),
+    digits = 3
+  ) %>%
+  autofit()
+```
+
+```{r}
+#| label: restraint-agreement-by-class
+#| tbl-cap: By-class restraint sensitivity, PPV, F1, and kappa (codeable ground truth >= 3 s)
+
+rest_by_class <- map_dfr(rest_levels, function(cls) {
+  cm_c <- confusion_matrix(
+    targets = ds_rest_eval$gt_max_cat,
+    predictions = ds_rest_eval$rest_chr,
+    c_levels = rest_levels,
+    positive = cls
+  )
+  tibble(
+    category = cls,
+    n_gt = sum(ds_rest_eval$gt_max_cat == cls),
+    sensitivity = cm_c$Sensitivity,
+    ppv = cm_c$`Pos Pred Value`,
+    f1 = cm_c$F1,
+    kappa = cm_c$Kappa
+  )
+})
+
+rest_by_class %>%
+  flextable() %>%
+  colformat_double(j = c("sensitivity", "ppv", "f1", "kappa"), digits = 3) %>%
+  autofit()
+```
+
+```{r}
+#| label: restraint-confusion-matrix
+#| fig-cap: Restraint confusion matrix (cvms)
+
+plot_confusion_matrix(
+  rest_cm$`Confusion Matrix`[[1]],
+  class_order = rest_levels,
+  add_sums = TRUE
+)
+```
+
+### Per-session restraint accuracy
+
+```{r}
+#| label: per-session-restraint-accuracy-summary
+#| tbl-cap: Distribution of per-session restraint accuracy, F1, and kappa
+
+rest_by_session <- ds_rest_eval %>%
+  group_by(id, session) %>%
+  summarise(
+    n = n(),
+    cm = list(confusion_matrix(
+      targets = gt_max_cat,
+      predictions = rest_chr,
+      c_levels = rest_levels,
+      positive = "Restrained",
+      metrics = list("Accuracy" = TRUE)
+    )),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    accuracy = map_dbl(cm, ~ .x$Accuracy),
+    f1 = map_dbl(cm, ~ .x$F1),
+    kappa = map_dbl(cm, ~ .x$Kappa)
+  ) %>%
+  select(-cm) %>%
+  arrange(accuracy)
+
+rest_by_session %>%
+  get_summary_stats(accuracy, f1, kappa, show = c("mean", "sd", "median", "iqr", "min", "max")) %>%
+  flextable() %>%
+  colformat_double(j = c("mean", "sd", "median", "iqr", "min", "max"), digits = 3) %>%
+  autofit()
+```
+
+```{r}
+#| label: per-session-restraint-accuracy-plots
+#| layout-ncol: 2
+#| fig-cap:
+#|   - "Distribution of per-session restraint accuracy"
+#|   - "Lowest-accuracy restraint sessions"
+
+rest_acc_mean <- mean(rest_by_session$accuracy, na.rm = TRUE)
+rest_acc_median <- median(rest_by_session$accuracy, na.rm = TRUE)
+
+ggplot(rest_by_session, aes(x = accuracy)) +
+  geom_histogram(binwidth = 0.05, boundary = 0, fill = "#CC79A7", color = "white") +
+  geom_vline(aes(xintercept = rest_acc_mean, color = "Mean"), linetype = "dashed", linewidth = 0.9) +
+  geom_vline(aes(xintercept = rest_acc_median, color = "Median"), linetype = "solid", linewidth = 0.9) +
+  scale_color_manual(
+    name = NULL,
+    values = c("Mean" = "#D55E00", "Median" = "#0072B2"),
+    labels = c(
+      "Mean" = sprintf("Mean (%.3f)", rest_acc_mean),
+      "Median" = sprintf("Median (%.3f)", rest_acc_median)
+    )
+  ) +
+  scale_x_continuous(limits = c(0, 1)) +
+  labs(x = "Per-session accuracy", y = "Number of sessions") +
+  theme(legend.position = "bottom")
+
+rest_by_session %>%
+  slice_head(n = 15) %>%
+  mutate(session_label = fct_reorder(paste0(id, "_", session), accuracy)) %>%
+  ggplot(aes(x = accuracy, y = session_label)) +
+  geom_segment(aes(x = 0, xend = accuracy, yend = session_label), color = "gray70") +
+  geom_point(color = "#CC79A7", size = 2.5) +
+  geom_text(aes(label = sprintf("%.2f (n=%d)", accuracy, n)), hjust = -0.15, size = 3) +
+  scale_x_continuous(limits = c(0, 1.25), breaks = seq(0, 1, by = 0.25)) +
+  labs(x = "Accuracy", y = "Session (id_session)")
+```
+
+```{r}
+#| label: per-session-restraint-accuracy-table
+#| tbl-cap: Per-session restraint accuracy sorted from lowest to highest
+
+rest_by_session %>%
+  flextable() %>%
+  colformat_double(j = c("accuracy", "f1", "kappa"), digits = 3) %>%
+  autofit()
+```
+

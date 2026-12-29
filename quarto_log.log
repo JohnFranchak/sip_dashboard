@@ -217116,4 +217116,312 @@ Quitting from lines 22-76 (wear_time_multi.qmd)
 Error: [EACCES] Failed to make directory '/Volumes/padlab': permission denied
 [39m                                                                                                            
 [31mExecution halted
-[39m
+[39m[main e270ce7a] Automated Quarto update: 2026-12-25 00:02:41
+ 218 files changed, 45 insertions(+), 25379 deletions(-)
+ delete mode 100644 docs/checks.html
+ delete mode 100644 docs/checks_files/figure-html/unnamed-chunk-14-1.png
+ delete mode 100644 docs/checks_files/figure-html/unnamed-chunk-16-1.png
+ delete mode 100644 docs/checks_files/figure-html/unnamed-chunk-18-1.png
+ delete mode 100644 docs/checks_files/figure-html/unnamed-chunk-20-1.png
+ delete mode 100644 docs/checks_files/figure-html/unnamed-chunk-22-1.png
+ delete mode 100644 docs/index.html
+ delete mode 100644 docs/interactive_timelines.html
+ delete mode 100644 docs/search.json
+ delete mode 100644 docs/site_libs/bootstrap-grid-3.4.1/bootstrap-grid.min.css
+ delete mode 100644 docs/site_libs/crosstalk-1.2.2.9000/css/crosstalk.min.css
+ delete mode 100644 docs/site_libs/crosstalk-1.2.2.9000/js/crosstalk.js
+ delete mode 100644 docs/site_libs/crosstalk-1.2.2.9000/js/crosstalk.js.map
+ delete mode 100644 docs/site_libs/crosstalk-1.2.2.9000/js/crosstalk.min.js
+ delete mode 100644 docs/site_libs/crosstalk-1.2.2.9000/js/crosstalk.min.js.map
+ delete mode 100644 docs/site_libs/crosstalk-1.2.2.9000/scss/crosstalk.scss
+ delete mode 100644 docs/site_libs/jquery-3.5.1/jquery-AUTHORS.txt
+ delete mode 100644 docs/site_libs/jquery-3.5.1/jquery.js
+ delete mode 100644 docs/site_libs/jquery-3.5.1/jquery.min.js
+ delete mode 100644 docs/site_libs/jquery-3.5.1/jquery.min.map
+ delete mode 100644 docs/site_libs/plotly-binding-4.12.0/plotly.js
+ delete mode 100644 docs/site_libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css
+ delete mode 100644 docs/site_libs/plotly-main-2.25.2/plotly-latest.min.js
+ delete mode 100644 docs/site_libs/selectize-0.12.4/css/selectize.bootstrap3.css
+ delete mode 100644 docs/site_libs/selectize-0.12.4/js/selectize.min.js
+ delete mode 100644 docs/site_libs/tabwid-1.1.3/tabwid.css
+ delete mode 100644 docs/site_libs/tabwid-1.1.3/tabwid.js
+ delete mode 100644 docs/site_libs/typedarray-0.1/typedarray.min.js
+ delete mode 100644 docs/summaries.html
+ delete mode 100644 docs/summaries_files/figure-html/AIMS-by-age-overall-1.png
+ delete mode 100644 docs/summaries_files/figure-html/Usable-data-histograms-1.png
+ delete mode 100644 docs/summaries_files/figure-html/Usable-data-histograms-2.png
+ delete mode 100644 docs/summaries_files/figure-html/frequency-by-age-individual-1.png
+ delete mode 100644 docs/summaries_files/figure-html/frequency-by-age-overall-1.png
+ delete mode 100644 docs/summaries_files/figure-html/frequency-by-age-overall-2.png
+ delete mode 100644 docs/summaries_files/figure-html/position-by-AIMS-1.png
+ delete mode 100644 docs/summaries_files/figure-html/position-by-AIMS-2.png
+ delete mode 100644 docs/summaries_files/figure-html/position-by-AIMS-3.png
+ delete mode 100644 docs/summaries_files/figure-html/position-by-AIMS-4.png
+ delete mode 100644 docs/summaries_files/figure-html/position-by-AIMS-5.png
+ delete mode 100644 docs/summaries_files/figure-html/posture-by-restraint-1.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-by-AIMS-1.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-by-AIMS-2.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-by-age-individual-1.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-by-age-overall-1.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-by-age-overall-2.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-position-by-AIMS-1.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-position-by-AIMS-2.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-position-by-AIMS-3.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-position-by-AIMS-4.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-position-by-AIMS-5.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-position-by-milestones-1.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-position-by-milestones-2.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-position-by-milestones-3.png
+ delete mode 100644 docs/summaries_files/figure-html/restraint-position-by-milestones-4.png
+ delete mode 100644 docs/timelines.html
+ delete mode 100755 docs/timelines/12_1.png
+ delete mode 100755 docs/timelines/12_2.png
+ delete mode 100644 docs/timelines/12_3.png
+ delete mode 100755 docs/timelines/13_1.png
+ delete mode 100755 docs/timelines/13_2.png
+ delete mode 100644 docs/timelines/13_3.png
+ delete mode 100755 docs/timelines/15_1.png
+ delete mode 100644 docs/timelines/15_2.png
+ delete mode 100644 docs/timelines/15_3.png
+ delete mode 100755 docs/timelines/16_1.png
+ delete mode 100755 docs/timelines/16_2.png
+ delete mode 100644 docs/timelines/16_3.png
+ delete mode 100755 docs/timelines/18_1.png
+ delete mode 100644 docs/timelines/18_2.png
+ delete mode 100644 docs/timelines/18_3.png
+ delete mode 100755 docs/timelines/21_1.png
+ delete mode 100644 docs/timelines/21_2.png
+ delete mode 100644 docs/timelines/21_3.png
+ delete mode 100755 docs/timelines/23_1.png
+ delete mode 100644 docs/timelines/23_2.png
+ delete mode 100644 docs/timelines/23_3.png
+ delete mode 100644 docs/timelines/26_1.png
+ delete mode 100644 docs/timelines/26_2.png
+ delete mode 100644 docs/timelines/26_3.png
+ delete mode 100644 docs/timelines/29_1.png
+ delete mode 100644 docs/timelines/29_2.png
+ delete mode 100644 docs/timelines/29_3.png
+ delete mode 100644 docs/timelines/33_1.png
+ delete mode 100644 docs/timelines/33_2.png
+ delete mode 100644 docs/timelines/34_1.png
+ delete mode 100644 docs/timelines/34_2.png
+ delete mode 100644 docs/timelines/34_3.png
+ delete mode 100644 docs/timelines/37_1.png
+ delete mode 100644 docs/timelines/37_2.png
+ delete mode 100644 docs/timelines/37_3.png
+ delete mode 100644 docs/timelines/40_1.png
+ delete mode 100644 docs/timelines/40_2.png
+ delete mode 100644 docs/timelines/40_3.png
+ delete mode 100644 docs/timelines/42_1.png
+ delete mode 100644 docs/timelines/42_2.png
+ delete mode 100644 docs/timelines/42_3.png
+ delete mode 100644 docs/timelines/43_1.png
+ delete mode 100644 docs/timelines/43_2.png
+ delete mode 100644 docs/timelines/43_3.png
+ delete mode 100644 docs/timelines/45_1.png
+ delete mode 100644 docs/timelines/45_2.png
+ delete mode 100644 docs/timelines/47_1.png
+ delete mode 100644 docs/timelines/47_2.png
+ delete mode 100644 docs/timelines/47_3.png
+ delete mode 100644 docs/timelines/48_1.png
+ delete mode 100644 docs/timelines/48_2.png
+ delete mode 100644 docs/timelines/48_3.png
+ delete mode 100644 docs/timelines/50_1.png
+ delete mode 100644 docs/timelines/50_2.png
+ delete mode 100644 docs/timelines/50_3.png
+ delete mode 100644 docs/timelines/51_1.png
+ delete mode 100644 docs/timelines/51_2.png
+ delete mode 100644 docs/timelines/51_3.png
+ delete mode 100644 docs/timelines/54_1.png
+ delete mode 100644 docs/timelines/54_2.png
+ delete mode 100644 docs/timelines/54_3.png
+ delete mode 100644 docs/timelines/55_1.png
+ delete mode 100644 docs/timelines/55_2.png
+ delete mode 100644 docs/timelines/55_3.png
+ delete mode 100644 docs/timelines/57_1.png
+ delete mode 100644 docs/timelines/57_2.png
+ delete mode 100644 docs/timelines/57_3.png
+ delete mode 100644 docs/timelines/58_1.png
+ delete mode 100644 docs/timelines/58_2.png
+ delete mode 100644 docs/timelines/58_3.png
+ delete mode 100644 docs/timelines/59_1.png
+ delete mode 100644 docs/timelines/59_2.png
+ delete mode 100644 docs/timelines/59_3.png
+ delete mode 100644 docs/timelines/60_1.png
+ delete mode 100644 docs/timelines/60_2.png
+ delete mode 100644 docs/timelines/62_1.png
+ delete mode 100644 docs/timelines/62_2.png
+ delete mode 100644 docs/timelines/64_1.png
+ delete mode 100644 docs/timelines/64_2.png
+ delete mode 100644 docs/timelines/67_1.png
+ delete mode 100644 docs/timelines/71_1.png
+ delete mode 100644 docs/timelines/73_1.png
+ delete mode 100644 docs/validation.html
+ delete mode 100644 docs/validation_files/figure-html/per-session-accuracy-plots-1.png
+ delete mode 100644 docs/validation_files/figure-html/per-session-accuracy-plots-2.png
+ delete mode 100644 docs/validation_files/figure-html/per-session-restraint-accuracy-plots-1.png
+ delete mode 100644 docs/validation_files/figure-html/per-session-restraint-accuracy-plots-2.png
+ delete mode 100644 docs/validation_files/figure-html/position-confusion-matrix-1.png
+ delete mode 100644 docs/validation_files/figure-html/restraint-confusion-matrix-1.png
+ delete mode 100644 docs/validation_timelines.html
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-1.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-10.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-11.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-12.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-13.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-14.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-15.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-16.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-17.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-18.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-19.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-2.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-20.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-21.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-22.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-23.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-24.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-25.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-26.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-27.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-28.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-29.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-3.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-30.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-31.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-32.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-33.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-34.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-35.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-36.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-37.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-38.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-39.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-4.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-40.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-41.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-42.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-43.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-44.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-45.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-46.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-47.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-48.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-49.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-5.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-50.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-51.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-52.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-53.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-54.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-55.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-56.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-57.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-58.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-59.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-6.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-60.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-61.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-62.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-63.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-64.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-65.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-66.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-7.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-8.png
+ delete mode 100644 docs/validation_timelines_files/figure-html/validation-timelines-9.png
+ delete mode 100644 docs/wear_time.html
+ delete mode 100644 docs/wear_time_multi.html
+To github.com:JohnFranchak/sip_dashboard.git
+   ae797c5a..e270ce7a  main -> main
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
+Error: SMB share is not mounted at /Volumes/padlab.
